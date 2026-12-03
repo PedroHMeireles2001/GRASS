@@ -9,3 +9,4 @@ pyinstaller
 langchain-classic
 langchain-community
 langchain-openai
+langchain-ollama

@@ -36,9 +36,7 @@ class TokenQueueHandler(BaseCallbackHandler):
             self.chat.token_queue.put(f"\n*[Sistema: Executando {tool_name}...]*\n")
 
 class Chat:
-
-
-    def __init__(self, gpt_model,api_key, system_prompt, initial_message, game):
+    def __init__(self, llmprovider, system_prompt, initial_message, game):
         self.game = game
         self.player_toolkit = PlayerToolkit(game)
         self.token_queue = queue.Queue()
@@ -50,15 +48,8 @@ class Chat:
             MessagesPlaceholder(variable_name="agent_scratchpad"),
         ])
 
-        # Note que removemos o callback fixo aqui para injetá-lo dinamicamente no submit,
-        # mas mantivemos streaming=True
-        llm = ChatOpenAI(
-            model=gpt_model,
-            temperature=1,
-            api_key=api_key,
-            streaming=True
-        )
-
+        llm = llmprovider.provide(game.options)
+        
         initial_history = ChatMessageHistory(
             messages=[
                 HumanMessage(f"Player\n{self.game.player.to_text() if self.game.player else 'Default'}"),
