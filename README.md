@@ -117,3 +117,7 @@ Use **Save** no chat e **Continue** no menu para salvar e retomar a ficha, o cen
 Em **Options**, ajuste o volume, ative os dados físicos ou abra o assistente de mundos. O assistente cria cenários JSON com `system_prompt` e `initial_message`. Você pode aplicar o cenário à sessão ou exportá-lo em `worldgen/`.
 
 O Mestre aceita OpenAI, OpenRouter, Ollama e Gemini. Configure o provedor em **Options**. Para Gemini, use a variável de ambiente `GEMINI_API_KEY`. As preferências salvas pela interface ficam em `grass/src/options.local.json`.
+
+## Contribuintes
+
+**[Lincoln Costa (@Lincao-3D)](https://github.com/Lincao-3D)** desenvolveu o assistente de criação de mundos, o sistema de salvamento e retomada de partidas, os backups de conversa, o modo de dados físicos e melhorias na interface e no áudio do GRASS. Sua contribuição original está no [PR #4](https://github.com/PedroHMeireles2001/GRASS/pull/4) e foi integrada à `main` pelo [PR #5](https://github.com/PedroHMeireles2001/GRASS/pull/5).
