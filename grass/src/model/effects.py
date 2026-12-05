@@ -1,11 +1,17 @@
 import random
 from enum import Enum
 from typing import Optional, Callable
-from abc import ABC, abstractmethod
+
 from pydantic import BaseModel
-from src.engine.Registry import BaseRegistry
+
 from src.utils import print_debug
 
+
+class EffectEnum(str, Enum):
+    AIMING = "aiming"
+    RECKLESS = "reckless"
+    STUNNED = "stunned"
+    DIVINE_SMITH = "divine_smith"
 
 class CancellableEvent(BaseModel):
     cancelled: bool = True
@@ -25,96 +31,69 @@ class OnAttackEvent(BaseModel):
 
 
 
-class Effect(ABC):
-    def __init__(
-        self,
-        name: str,
-        description: str,
-        positive: bool,
-        duration: int = 1,
-        stackable: bool = True
-    ):
-        # Atributos de estado do efeito
-        self.name = name
-        self.description = description
-        self.positive = positive
-        self.duration = duration
-        self.stackable = stackable
+class Effect(BaseModel):
+    name: str
+    description: str
+    duration: int = 1
+    positive: bool
+    stackable: bool = True
+    skip_turn: bool = False
 
-    def on_apply(self, target: object) -> None:
-        pass
+    on_apply: Optional[Callable[[object], None]] = None
+    on_unapply: Optional[Callable[[object], None]] = None
+    on_attack: Optional[Callable[[object,object,int], OnAttackEvent]] = None
+    on_attacked: Optional[Callable[[object,bool,int], OnAttackEvent]] = None
+    on_damaged: Optional[Callable[[object,int], OnAttackEvent]] = None
+    on_new_turn: Optional[Callable[[object], OnNewTurnResult]] = None
+    on_die: Optional[Callable[[object,int],OnDieEvent]] = None
 
-    def on_unapply(self, target: object) -> None:
-        pass
+    class Config:
+        arbitrary_types_allowed = True
 
-    def on_attack(self, attacker: object, target: object, damage: int) -> Optional['OnAttackEvent']:
-        return None
+def advantage(_, __, result) -> OnAttackEvent:
+    advg_result = random.randint(1, 20)
+    new_result = max(advg_result, result)
 
-    def on_attacked(self,target:object,attacker: object, passed:bool ,roll_result: int) -> Optional['OnAttackEvent']:
-        return None
+    print_debug(f"Rolada com vantagem: {result} -> {advg_result} = {new_result}")
 
-    def on_damaged(self, target: object, damage: int) -> Optional['OnAttackEvent']:
-        return None
+    return OnAttackEvent(new_result=new_result)
 
-    def on_new_turn(self, target: object) -> Optional['OnNewTurnResult']:
-        return None
 
-    def on_die(self, target: object, damage: int) -> Optional['OnDieEvent']:
-        return None
+def desavantage(_, __, result) -> OnAttackEvent:
+    advg_result = random.randint(1, 20)
+    new_result = min(advg_result, result)
 
-class CountdownEffect(Effect, metaclass=ABC):
-    def __init__(self, name: str, description: str, positive: bool, duration: int = 1):
-        super().__init__(name, description, positive, duration)
+    print_debug(f"Rolada com desvantagem: {result} -> {advg_result} = {new_result}")
 
-    def on_new_turn(self, target) -> Optional[OnNewTurnResult]:
-        self.duration -= 1
-        if self.duration <= 0:
-            target.effects.remove(self)
+    return OnAttackEvent(new_result=new_result)
 
-class VulnerableEffect(CountdownEffect):
-    def __init__(self, duration: int = 1):
-        super().__init__(
-            name="Vulnerable",
-            description="Attacks against you have advantage.",
-            positive=False,
-            duration=duration,
-            stackable=True
-        )
+def skip(_):
+    return OnNewTurnResult(cancelled=True)
 
-    def on_attacked(self, target, attacker, passed, roll_result):
-        advg_result = random.randint(1, 20)
-        new_result = max(advg_result, roll_result)
-        return OnAttackEvent(new_result=new_result)
-        
-class AdvantageEffect(CountdownEffect):
-    def __init__(self, duration: int = 1):
-        super().__init__(
-            name="Advantage",
-            description="Grants advantage on your next attack.",
-            positive=True,
-            duration=duration,
-            stackable=False
-        )
 
-    def on_attack(self, attacker, target, roll_result) -> OnAttackEvent:
-        advg_result = random.randint(1, 20)
-        new_result = max(advg_result, roll_result)
-        return OnAttackEvent(new_result=new_result)
 
-class StunnedEffect(CountdownEffect):
-    def __init__(self, duration: int = 1):
-        super().__init__(
-            name="Stunned",
-            description="Skips x turns",
-            positive=False,
-            duration=duration,
-            stackable=True
-        )
-    def on_new_turn(self, target) -> OnNewTurnResult:
-        return OnNewTurnResult(cancelled=True)
-    
+EFFECTS = {
+    EffectEnum.AIMING: Effect(
+        name="AIMING",
+        description="Aiming",
+        duration=1,
+        positive=True,
+        on_attack=advantage
+    ),
+    EffectEnum.RECKLESS: Effect(
+        name="RECKLESS",
+        description="Reckless",
+        duration=1,
+        positive=True,
+        on_attacked=advantage,
+        on_attack=advantage
+    ),
+    EffectEnum.STUNNED: Effect(
+        name="STUNNED",
+        description="Skips x turns",
+        positive=False,
+        duration=1,
+        on_new_turn=skip
+    )
+}
 
-EffectRegistry = BaseRegistry[Effect]()
-EffectRegistry.register("vulnerable", VulnerableEffect())
-EffectRegistry.register("advantage", AdvantageEffect())
-EffectRegistry.register("stunned", StunnedEffect())

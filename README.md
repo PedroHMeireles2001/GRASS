@@ -12,7 +12,7 @@ O **GRASS** é um jogo de RPG de texto inovador construído em Python. Utiliza a
 
 ## 🛠️ Tecnologias Utilizadas
 
-* **Linguagem:** Python 3.10+
+* **Linguagem:** Python 3.12–3.14
 * **Motor Gráfico/UI:** Pygame
 * **Integração IA:** OpenAI API (ou compatível, dependendo da configuração no motor de IA)
 
@@ -40,7 +40,7 @@ GRASS/
 
 ### Pré-requisitos
 
-1. Ter o **Python 3.10 ou superior** instalado.
+1. Ter o **Python 3.12, 3.13 ou 3.14** instalado.
 2. Uma chave de API válida para o modelo de linguagem (ex: OpenAI API Key).
 
 ### Instalação
@@ -80,25 +80,24 @@ O jogo necessita de uma variável de ambiente configurada para autenticar os ped
 **No Windows (PowerShell):**
 
 ```powershell
-$env:debug_api_key="SUA_CHAVE_API_AQUI"
+$env:OPENAI_API_KEY="SUA_CHAVE_API_AQUI"
 
 ```
 
 **No Linux/macOS:**
 
 ```bash
-export debug_api_key="SUA_CHAVE_API_AQUI"
+export OPENAI_API_KEY="SUA_CHAVE_API_AQUI"
 
 ```
 
-*(Nota: Pode também adicionar a chave diretamente num ficheiro `.env` caso tenha implementado o `python-dotenv` no código, ou atualizar o ficheiro `options.json` de acordo com a lógica do seu motor de configurações).*
 
 ### Iniciar o Jogo
 
 Com as dependências instaladas e a chave configurada, execute o script principal:
 
 ```bash
-python src/main.py
+python grass/src/main.py
 
 ```
 
@@ -109,3 +108,12 @@ Sendo o código modular, é fácil adicionar novos conteúdos:
 * Adicione novos monstros em `src/model/monster.py`.
 * Crie novas raças ou classes explorando `src/model/race.py` e `classes.py`.
 * Expanda os utilitários de interface dentro de `src/engine/ui/`.
+
+
+## Recursos de sessão
+
+Use **Save** no chat e **Continue** no menu para salvar e retomar a ficha, o cenário e a conversa. Os arquivos ficam em `saves/` e o histórico diário em `backups/`, relativos ao diretório de execução.
+
+Em **Options**, ajuste o volume, ative os dados físicos ou abra o assistente de mundos. O assistente cria cenários JSON com `system_prompt` e `initial_message`. Você pode aplicar o cenário à sessão ou exportá-lo em `worldgen/`.
+
+O Mestre aceita OpenAI, OpenRouter, Ollama e Gemini. Configure o provedor em **Options**. Para Gemini, use a variável de ambiente `GEMINI_API_KEY`. As preferências salvas pela interface ficam em `grass/src/options.local.json`.

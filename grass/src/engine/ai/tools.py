@@ -32,7 +32,7 @@ class STEAL(BaseModel):
     gold_loss: int = Field(ge=1,description="Amount of gold to loss")
 
 class Damage(BaseModel):
-    damage:int
+    damage: int = Field(ge=0)
     damage_type: DamageType
 
 class Heal(BaseModel):
@@ -129,7 +129,7 @@ class PlayerToolkit(BaseToolkit):
             ),StructuredTool(
                 name="heal_player",
                 description="Heal the player or clear all effects (or both)",
-                args_schema=Damage,
+                args_schema=Heal,
                 func=self.heal_player
             ),
             StructuredTool(
@@ -181,7 +181,7 @@ class PlayerToolkit(BaseToolkit):
     # 👇 métodos públicos usados como tools
     def consult_items(self,s):
         items_book = []
-        for item_id, item in ITEMS:
+        for item_id, item in ITEMS.items():
             item_text = f"ID: {item_id}, NAME {item.name}"
             items_book.append(item_text)
         return "\n".join(items_book)
@@ -189,10 +189,10 @@ class PlayerToolkit(BaseToolkit):
     def initialize_combat(self,enemies: List[EnemyEnum],fleeable):
         combat = Combat(
             game=self._game,
-            enemies=[copy.copy(ENEMY_FACTORY[enemy]) for enemy in enemies],
+            enemies=[copy.deepcopy(ENEMY_FACTORY[enemy]) for enemy in enemies],
             fleeable=fleeable
         )
-        self._game.scene.wait_combat_confirm(combat)
+        self._game.chat.token_queue.put(combat)
 
         return {
             "event": "combat_started",
@@ -202,8 +202,8 @@ class PlayerToolkit(BaseToolkit):
     def rest(self,_):
         self._game.player.rest()
 
-    def steal_player(self,loss):
-        self._game.player.gold = max(0,self._game.player.gold - loss)
+    def steal_player(self, gold_loss: int):
+        self._game.player.gold = max(0,self._game.player.gold - gold_loss)
 
     def player_use_item_outside_combat(self,item_id):
         if not self._game.player.has_item(item_id,1):
@@ -280,9 +280,9 @@ class PlayerToolkit(BaseToolkit):
         return self.roll_d20(mod,roll_type)
 
 
-    def heal_player(self,heal,clear_effects):
-        self._game.player.heal(heal)
-        if clear_effects:
+    def heal_player(self, heal_amount: int, remove_negative_effects: bool):
+        self._game.player.heal(heal_amount)
+        if remove_negative_effects:
             self._game.player.clear_negative_effects()
 
         return {
