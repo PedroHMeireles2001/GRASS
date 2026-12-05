@@ -4,15 +4,17 @@ from unittest.mock import Mock
 import pygame
 import pytest
 
-from src.engine.Game import Game
+from src.engine.game_engine import Game
 from src.engine.ai.chat import Chat
 from src.engine.ai.llm_provider import GeminiProvider
-from src.engine.scene.ChatScene import ChatScene
+from src.engine.scene.chat_scene import ChatScene
 from src.model.attribs import CharacterAttrib
-from src.model.classes import CLASS_FACTORY, CharacterClassEnum
+from src.model.classes import CharacterClassEnum
+from src.engine.registries import ClassRegistry
 from src.model.combat import Combat
 from src.model.entity import DamageType
-from src.model.monster import ENEMY_FACTORY, EnemyEnum
+from src.model.monster import EnemyEnum
+from src.engine.registries import EnemyRegistry
 from src.model.player import Player
 from src.model.race import CharacterRace
 from src.model.scenario import Scenario
@@ -37,17 +39,17 @@ def test_session_round_trip_and_death(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.chdir(tmp_path)
     pygame.init()
     scenario = Scenario(system_prompt="Narrador {JSON}", initial_message="Olá")
-    player = Player("Hero", CLASS_FACTORY[CharacterClassEnum.WARRIOR], CharacterRace.HUMAN,
+    player = Player("Hero", ClassRegistry[CharacterClassEnum.WARRIOR], CharacterRace.HUMAN,
                     dict.fromkeys(CharacterAttrib, 10), [], [])
     player.give_item(1, 2)
     game = Game(scenario, player)
     scene = ChatScene(game.screen, game, scenario)
     game.change_scene(scene)
-    scene._on_chat_response('{"stats":{"hp":-9999,"gold":9999}}')
+    scene.game.chat.token_queue.put('{"stats":{"hp":-9999,"gold":9999}}')
     scene.update()
     assert player.health > 0 and player.gold == 0
     assert format_display_value(1.234) == "1.23"
-    enemy = ENEMY_FACTORY[EnemyEnum.SKELETON]
+    enemy = EnemyRegistry[EnemyEnum.SKELETON]()
     combat = Combat(game, [enemy], True)
     player.apply_damage(enemy, player.health, DamageType.TRUE, combat)
     combat.update()
@@ -64,7 +66,7 @@ def test_session_round_trip_and_death(tmp_path: Path, monkeypatch: pytest.Monkey
 
 def test_narrator_executor_and_reply(monkeypatch: pytest.MonkeyPatch) -> None:
     from langchain_openai import ChatOpenAI
-    from src.engine.Registry import LLMProviderRegistry
+    from src.engine.registries import LLMProviderRegistry
 
     client = ChatOpenAI(model="test", api_key="test")
     monkeypatch.setattr(LLMProviderRegistry["openai"], "provide", lambda options: client)
@@ -73,8 +75,7 @@ def test_narrator_executor_and_reply(monkeypatch: pytest.MonkeyPatch) -> None:
     executor = chat._build_executor()
     assert executor.tools
     chat.agent_executor = Mock(invoke=Mock(return_value={"output": "O portão abriu."}))
-    callback = Mock()
-    chat.send_message("Abro o portão.", callback)
+    chat.submit("Abro o portão.")
     chat.worker.join(timeout=5)
-    callback.assert_called_once_with("O portão abriu.")
+    assert chat.token_queue.get_nowait() == "O portão abriu."
     assert chat.history[-1]["role"] == "model"

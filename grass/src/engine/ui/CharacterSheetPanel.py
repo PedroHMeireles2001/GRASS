@@ -1,8 +1,8 @@
 from src.utils import format_display_value
 import pygame
 from typing import Tuple, List
-from src.engine.ui.UIElement import UIElement
-from src.engine.ui.SimpleText import SimpleText
+from src.engine.ui.ui_element import UIElement
+from src.engine.ui.simple_text import SimpleText
 from src.model.player import Player
 from src.utils import get_default_font
 

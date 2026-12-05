@@ -3,10 +3,10 @@ from abc import ABC, abstractmethod
 from typing import List, Optional, TYPE_CHECKING
 import pygame
 
-from src.engine.scene.SceneElement import SceneElement
+from src.engine.scene.scene_element import SceneElement
 
 if TYPE_CHECKING:
-    from src.engine.Game import Game
+    from src.engine.game_engine import Game
 
 class Scene(ABC):
     def __init__(self, background: Optional[pygame.Surface], screen: pygame.Surface, game: "Game"):

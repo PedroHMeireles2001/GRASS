@@ -2,9 +2,9 @@ import os.path
 from typing import Tuple, Callable, Optional
 import pygame
 
-from src.engine.ui.ImageTransformStrategy import ImageTransformStrategy
-from src.engine.ui.SimpleText import SimpleText
-from src.engine.ui.UIElement import UIElement
+from src.engine.ui.image_transform_strategy import ImageTransformStrategy
+from src.engine.ui.simple_text import SimpleText
+from src.engine.ui.ui_element import UIElement
 from src.utils import get_assets_path, play_button_hover, play_button_click
 
 class Button(UIElement):

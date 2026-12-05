@@ -4,8 +4,8 @@ from typing import Tuple, List, Any, Optional, Dict
 import pygame
 
 from src.constants import DEBUG
-from src.engine.ui.SimpleText import SimpleText
-from src.engine.ui.UIElement import UIElement
+from src.engine.ui.simple_text import SimpleText
+from src.engine.ui.ui_element import UIElement
 from src.utils import get_default_font
 
 

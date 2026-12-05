@@ -1,16 +1,16 @@
 from pathlib import Path
 from src.storage import data_path
 from src.model.scenario import Scenario
-from src.engine.Registry import LLMProviderRegistry
+from src.engine.registries import LLMProviderRegistry
 import os
 import queue
 import re
 import threading
 import pygame
-from src.engine.scene.Scene import Scene
-from src.engine.ui.Button import Button
-from src.engine.ui.SimpleText import SimpleText
-from src.engine.ui.UIElement import UIElement
+from src.engine.scene.base_scene import Scene
+from src.engine.ui.action_button import Button
+from src.engine.ui.simple_text import SimpleText
+from src.engine.ui.ui_element import UIElement
 from src.utils import get_default_font, copy_to_clipboard, paste_from_clipboard
 
 
@@ -1043,7 +1043,7 @@ class ScenarioAssistant(Scene):
             self._show_output(f"[Erro ao salvar] {e}", reset_save_controls=False)
 
     def _close(self):
-        from src.engine.scene.Options import Options
+        from src.engine.scene.game_options import Options
         self.game.change_scene(Options(None, self.screen, self.game))
 
     # ── Main loop hooks ────────────────────────────────────────────────────

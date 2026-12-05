@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 
 def test_physical_dice_option():
     print("Testing Game physical_dice_enabled option binding...")
-    from src.engine.Game import Game
+    from src.engine.game_engine import Game
     from src.model.scenario import Scenario
 
     dummy_scenario = Scenario(system_prompt="Test", initial_message="Hello")
@@ -76,9 +76,9 @@ def test_entity_attack_raw_d20():
 
 def test_character_creator_physical_mode():
     print("Testing CharacterCreator physical dice mode...")
-    from src.engine.Game import Game
+    from src.engine.game_engine import Game
     from src.model.scenario import Scenario
-    from src.engine.scene.CharacterCreator import CharacterCreator
+    from src.engine.scene.character_creator import CharacterCreator
 
     dummy_scenario = Scenario(system_prompt="Test", initial_message="Hello")
     screen = pygame.display.set_mode((1444, 800))

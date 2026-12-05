@@ -1,63 +1,78 @@
-from src.utils import format_display_value
-import random
-from typing import List, Dict, TYPE_CHECKING
+from __future__ import annotations
 
-from src.model.attribs import CharacterAttrib, CharacterExpertise
-from src.model.classes import CharacterClass
+from typing import TYPE_CHECKING
+
+from src.engine.registries import ItemRegistry
+from src.model.attribs import CharacterAttrib
 from src.model.entity import Entity
-from src.model.skills import Skill
-
-from src.model.race import CharacterRace, sum_atrib
-from src.utils import get_mod
+from src.model.race import apply_racial_bonuses
+from src.utils import format_display_value, get_mod
 
 if TYPE_CHECKING:
-    from src.model.Item import GenericItem
+    from src.model.attribs import CharacterExpertise
+    from src.model.classes import CharacterClass
+    from src.model.combat import Combat
+    from src.model.race import CharacterRace
+    from src.model.skills import Skill
 
 
 class Player(Entity):
-    def __init__(self, name: str, clazz: CharacterClass, race: "CharacterRace",attributes: Dict[CharacterAttrib, int],
-                 skills: List[Skill],expertises: List[CharacterExpertise]):
+    def __init__(
+        self,
+        name: str,
+        clazz: CharacterClass,
+        race: CharacterRace,
+        attributes: dict[CharacterAttrib, int],
+        skills: list[Skill],
+        expertises: list[CharacterExpertise],
+    ) -> None:
         self.race = race
-        self.attributes = sum_atrib(attributes, self.race)
+        self.attributes = apply_racial_bonuses(attributes, self.race)
         self.name = name
         self.gold = 0
         self.xp = 0
-        self.max_mana = clazz.get_initial_mana(attributes[CharacterAttrib.INTELLIGENCE])
+        self.max_mana = clazz.get_initial_mana(
+            attributes[CharacterAttrib.INTELLIGENCE]
+        )
         self.proficiency = 2
         self.mana = self.max_mana
         self.clazz = clazz
         self.skills = skills
         self.expertises = expertises
-        self.inventory:Dict[int,int] = {}
+        self.inventory: dict[int, int] = {}
 
-        super().__init__(image_str=None,
-                         attributes=self.attributes,
-                         name=name,
-                         base_damage=1,
-                         type=None,
-                         armor=0,
-                         dodge=10+get_mod(attributes[CharacterAttrib.DEXTERITY]),
-                         health=clazz.get_initial_life(self.attributes[CharacterAttrib.CONSTITUTION]),
-                         )
+        super().__init__(
+            image_str=None,
+            attributes=self.attributes,
+            name=name,
+            base_damage=1,
+            type=None,
+            armor=0,
+            dodge=10 + get_mod(attributes[CharacterAttrib.DEXTERITY]),
+            health=clazz.get_initial_life(
+                self.attributes[CharacterAttrib.CONSTITUTION]
+            ),
+        )
 
-    def give_xp(self, xp):
+    def give_xp(self, xp: int) -> None:
         self.xp += xp
-        #TODO: level
+        # TODO: implementar a progressão de nível.
 
-
-    def give_item(self,item_id:int,qnt:int):
+    def give_item(self, item_id: int, qnt: int) -> None:
         if item_id in self.inventory.keys():
             self.inventory[item_id] += qnt
         else:
             self.inventory[item_id] = qnt
 
-    def has_item(self,item_id,qnt):
-        if not item_id in self.inventory.keys():
+    def has_item(self, item_id: int, qnt: int) -> bool:
+        if item_id not in self.inventory.keys():
             return False
         else:
             return self.inventory[item_id] >= qnt
 
-    def remove_item(self,item_id:int,qnt:int,remove_if_dont_enough=True):
+    def remove_item(
+        self, item_id: int, qnt: int, remove_if_dont_enough: bool = True
+    ) -> bool:
         if item_id not in self.inventory.keys():
             return False
 
@@ -71,53 +86,59 @@ class Player(Entity):
                 del self.inventory[item_id]
             return False
 
-    def sell_trash(self):
-        from src.model.Item import ITEMS
-        for item_id, quantity in list(self.inventory.items()):
-            item = ITEMS.get(item_id)
-            if item and item.useless:
+    def sell_trash(self) -> None:
+        for item_id, quantity in self.inventory.copy().items():
+            item = ItemRegistry[item_id]
+            if item.useless:
                 self.gold += item.value * quantity
                 del self.inventory[item_id]
 
-    def rest(self):
+    def rest(self) -> None:
         if self.dead:
             return
         self.health = self.max_health
         self.mana = self.max_mana
 
-
-
-
-
-    def take_turn_impl(self, combat,skip):
+    def take_turn_impl(self, combat: Combat, skip: bool) -> None:
         combat.player_turn = True
         if skip:
             combat.end_player_turn()
 
-    def take_gold(self,gold_loss):
-        self.gold = max(0,self.gold - gold_loss)
+    def take_gold(self, gold_loss: int) -> None:
+        self.gold = max(0, self.gold - gold_loss)
 
-
-    def to_text(self, markdown=True) -> str:
+    def to_text(self, markdown: bool = True) -> str:
         lines = []
 
-        # Header
-        lines.append(f"{"# 🧙" if markdown else ""} Player Character: {self.name}")
+        lines.append(
+            f"{'# 🧙' if markdown else ''} Player Character: {self.name}"
+        )
         lines.append("")
 
-        # Character Info
-        lines.append(f"{"## 🧾" if markdown else ""} Character Info")
-        lines.append(f"- {"**Class:**" if markdown else "Class:"} {self.clazz.name.title()} (lvl 1)")
-        lines.append(f"- {"**Race:**" if markdown else "Race:"}{self.race.name.title()}")
+        lines.append(f"{'## 🧾' if markdown else ''} Character Info")
+        lines.append(
+            f"- {'**Class:**' if markdown else 'Class:'} "
+            f"{self.clazz.name.title()} (lvl 1)"
+        )
+        lines.append(
+            f"- {'**Race:**' if markdown else 'Race:'}{self.race.name.title()}"
+        )
 
-        lines.append(f"{"## 🧾" if markdown else ""} Character Status")
-        lines.append(f"- {"**Life:**" if markdown else "Life:"} ({format_display_value(self.health)}/{format_display_value(self.max_health)})")
-        lines.append(f"- {"**Armor:**" if markdown else "Armor:"} {format_display_value(self.armor)}")
-        lines.append(f"- {"**Dodge:**" if markdown else "Dodge:"} {self.dodge}")
-        lines.append(f"- {"**Gold:**" if markdown else "GOld:"} {self.gold}")
+        lines.append(f"{'## 🧾' if markdown else ''} Character Status")
+        lines.append(
+            f"- {'**Life:**' if markdown else 'Life:'} "
+            f"({format_display_value(self.health)}/{self.max_health})"
+        )
+        lines.append(
+            f"- {'**Armor:**' if markdown else 'Armor:'} "
+            f"{format_display_value(self.armor)}"
+        )
+        lines.append(
+            f"- {'**Dodge:**' if markdown else 'Dodge:'} {self.dodge}"
+        )
+        lines.append(f"- {'**Gold:**' if markdown else 'GOld:'} {self.gold}")
 
-        # Attributes
-        lines.append(f"{"## 🧬" if markdown else ""} Attributes")
+        lines.append(f"{'## 🧬' if markdown else ''} Attributes")
 
         if not self.attributes:
             lines.append("_No attributes defined._")
@@ -125,25 +146,29 @@ class Player(Entity):
             for attr in CharacterAttrib:
                 if attr in self.attributes:
                     value = self.attributes[attr]
-                    lines.append(f"- {f"**{attr.name.title()}:**" if markdown else f"{attr.name.title()}:"} {value} ({get_mod(value)})")
+                    label = f"{attr.name.title()}:"
+                    if markdown:
+                        label = f"**{label}**"
+                    lines.append(f"- {label} {value} ({get_mod(value)})")
 
         lines.append("")
 
-        lines.append(f"{"## " if markdown else ""} Items")
-        from src.model.Item import ITEMS
-        for item_id, quantity in self.inventory.items():
-            name = ITEMS[item_id].name if item_id in ITEMS else str(item_id)
-            lines.append(f"{item_id}) {name} x{quantity}")
-        # Skills
-        lines.append(f"{"## ⚔️ " if markdown else ""} Skills")
+        lines.append(f"{'## ' if markdown else ''} Items")
+        for index, (item_id, quantity) in enumerate(self.inventory.items()):
+            item = ItemRegistry[item_id]
+            lines.append(f"{index}) {item.name} x{quantity}")
+        lines.append(f"{'## ⚔️ ' if markdown else ''} Skills")
 
-        for idx,skill in enumerate(self.skills):
+        for idx, skill in enumerate(self.skills):
             if skill:
-                lines.append(f"{"###" if markdown else ""} {idx}) {skill.name}")
-                lines.append(f"- {"** Description:**" if markdown else " Description:"} {skill.description}")
+                lines.append(
+                    f"{'###' if markdown else ''} {idx}) {skill.name}"
+                )
+                label = "** Description:**" if markdown else " Description:"
+                lines.append(f"- {label} {skill.description}")
 
         return "\n".join(lines)
-    
+
     def to_dict(self) -> dict:
         """
         Converts the player object into a JSON-serializable dictionary,
@@ -213,9 +238,11 @@ class Player(Entity):
         Reconstructs a Player instance from a dictionary representation.
         Handles both string Enum identifiers and legacy dictionary objects.
         """
-        from src.model.classes import CLASS_FACTORY, CharacterClassEnum
+        from src.model.classes import CharacterClassEnum
+        from src.engine.registries import ClassRegistry
         from src.model.race import CharacterRace
-        from src.model.skills import SKILL_FACTORY, SkillEnum
+        from src.model.skills import SkillEnum
+        from src.engine.registries import SkillRegistry
         from src.model.attribs import CharacterAttrib, CharacterExpertise
 
         name = data.get("name", "Hero")
@@ -245,9 +272,9 @@ class Player(Entity):
         
         try:
             clazz_enum = CharacterClassEnum(clazz_name)
-            clazz = CLASS_FACTORY[clazz_enum]
+            clazz = ClassRegistry[clazz_enum]
         except (ValueError, KeyError):
-            clazz = CLASS_FACTORY[CharacterClassEnum.WARRIOR]
+            clazz = ClassRegistry[CharacterClassEnum.WARRIOR]
 
         # Reconstruct attributes
         attribs = {}
@@ -276,8 +303,8 @@ class Player(Entity):
             if skill_key:
                 try:
                     s_enum = SkillEnum(skill_key)
-                    if s_enum in SKILL_FACTORY:
-                        skills.append(SKILL_FACTORY[s_enum])
+                    if s_enum in SkillRegistry:
+                        skills.append(SkillRegistry[s_enum])
                 except (ValueError, KeyError):
                     print(f"[Warning] Could not deserialize skill '{skill_key}'")
 

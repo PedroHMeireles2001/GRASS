@@ -2,10 +2,10 @@ import os
 import json
 import pygame
 from typing import List, TYPE_CHECKING
-from src.engine.scene.Scene import Scene
-from src.engine.scene.SceneElement import SceneElement
-from src.engine.ui.Button import Button
-from src.engine.ui.SimpleText import SimpleText
+from src.engine.scene.base_scene import Scene
+from src.engine.scene.scene_element import SceneElement
+from src.engine.ui.action_button import Button
+from src.engine.ui.simple_text import SimpleText
 from src.utils import (
     get_center_x,
     get_default_font,
@@ -14,7 +14,7 @@ from src.utils import (
 )
 
 if TYPE_CHECKING:
-    from src.engine.Game import Game
+    from src.engine.game_engine import Game
 
 class SurfaceElement(SceneElement):
     """A lightweight wrapper to render custom pygame.Surfaces as a SceneElement."""
@@ -173,7 +173,7 @@ class MainMenu(Scene):
 
     def load_game_scene(self):
         stop_dungeon_synth_theme()
-        from src.engine.scene.ChatScene import ChatScene
+        from src.engine.scene.chat_scene import ChatScene
         self.game.load_session("save_game.json")
         self.game.change_scene(ChatScene(self.screen, self, self.game.scenario))
 
@@ -182,10 +182,10 @@ class MainMenu(Scene):
         self.game.change_scene(SaveSelectionScene(None, self.screen, self.game))
 
     def options_scene(self):
-        from src.engine.scene.Options import Options
+        from src.engine.scene.game_options import Options
         self.game.change_scene(Options(None, self.screen, self.game))
 
     def character_creator_scene(self):
         stop_dungeon_synth_theme()
-        from src.engine.scene.CharacterCreator import CharacterCreator
+        from src.engine.scene.character_creator import CharacterCreator
         self.game.change_scene(CharacterCreator(None, self.screen, self.game))

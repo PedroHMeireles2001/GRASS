@@ -1,14 +1,15 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 
 import pygame
-
-from src.utils import print_debug
 
 
 class ImageTransformStrategy(ABC):
     @abstractmethod
     def transform(self, image: pygame.Surface) -> pygame.Surface:
         pass
+
 
 class ColorInverter(ImageTransformStrategy):
     def transform(self, image: pygame.Surface) -> pygame.Surface:
@@ -20,7 +21,7 @@ class ColorInverter(ImageTransformStrategy):
 
 
 class BrightnessTransform(ImageTransformStrategy):
-    def __init__(self, intensity: int):
+    def __init__(self, intensity: int) -> None:
         """
         intensity: valor entre -1 e 1
         positivo  -> aumenta brilho
@@ -33,8 +34,6 @@ class BrightnessTransform(ImageTransformStrategy):
 
         bright = new_image.convert_alpha()
         width, height = bright.get_size()
-
-
 
         for x in range(width):
             for y in range(height):

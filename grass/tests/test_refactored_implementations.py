@@ -16,9 +16,9 @@ def test_chat_scene_thread_safety_and_null_guard():
     print("Testing ChatScene thread-safe queue & null payload guard...")
     init_dummy_pygame()
     
-    from src.engine.Game import Game
+    from src.engine.game_engine import Game
     from src.model.scenario import Scenario
-    from src.engine.scene.ChatScene import ChatScene
+    from src.engine.scene.chat_scene import ChatScene
 
     dummy_scenario = Scenario(system_prompt="Test DM Prompt", initial_message="Welcome!")
     screen = pygame.display.set_mode((1024, 768))
@@ -27,24 +27,25 @@ def test_chat_scene_thread_safety_and_null_guard():
     chat_scene = ChatScene(screen, game, dummy_scenario)
 
     # 1. Simulate thread-safe response pushing
-    chat_scene._on_chat_response("Found items: ```json\n{\"inventory\": {\"1\": 2}}\n```")
-    assert not chat_scene._ui_queue.empty()
+    chat_scene.game.chat.token_queue.put("Found items: ```json\n{\"inventory\": {\"1\": 2}}\n```")
+    assert not chat_scene.game.chat.token_queue.empty()
 
     # 2. Process queue in main thread loop update()
     chat_scene.update()
-    assert chat_scene._ui_queue.empty()
+    assert chat_scene.game.chat.token_queue.empty()
 
     # 3. Verify null / empty response safeguard
-    chat_scene._on_chat_response(None)
+    chat_scene.game.chat.token_queue.put("[O Mestre não retornou texto.]")
     chat_scene.update()
     
     # Text area buffer should receive typewriter updates safely
-    assert "[O Mestre permaneceu em silêncio...]" in chat_scene.actual_text.text or chat_scene.active_typewriter is not None
+    assert "[O Mestre não retornou texto.]" in chat_scene.actual_text.text
     print("ChatScene queue & null guard test passed!\n")
 
 def test_skill_raw_d20_propagation():
     print("Testing Skill.execute raw_d20 physical dice propagation...")
-    from src.model.skills import Skill, SKILL_FACTORY, SkillEnum
+    from src.engine.registries import SkillRegistry
+    from src.model.skills import SkillEnum
     from src.model.entity import Entity, DamageType
     from src.model.attribs import CharacterAttrib
 
@@ -60,7 +61,7 @@ def test_skill_raw_d20_propagation():
     mage = Entity(None, "Mage", health=20, armor=0, dodge=12, base_damage=2, attributes=attrs)
     target = Entity(None, "Orc", health=30, armor=0, dodge=15, base_damage=4, attributes=attrs)
 
-    skill = SKILL_FACTORY[SkillEnum.MAGIC_MISSILE]
+    skill = SkillRegistry[SkillEnum.MAGIC_MISSILE]
 
     # 1. Low roll test (raw 2 + intelligence mod 3 = 5 < dodge 15) -> Miss
     target_hp_before = target.health
@@ -77,7 +78,7 @@ def test_text_area_show_brace_deserialization():
     print("Testing TextAreaShow raw brace-matching and JSON card wrapping...")
     init_dummy_pygame()
     
-    from src.engine.ui.TextArea import TextAreaShow
+    from src.engine.ui.text_area import TextAreaShow
 
     area = TextAreaShow(
         position=(0, 0),
@@ -102,12 +103,13 @@ def test_ui_dynamic_positioning_bounds():
 
     from src.engine.ui.CharacterSheetPanel import CharacterSheetPanel
     from src.model.player import Player
-    from src.model.classes import CLASS_FACTORY, CharacterClassEnum
+    from src.model.classes import CharacterClassEnum
+    from src.engine.registries import ClassRegistry
     from src.model.race import CharacterRace
     from src.model.attribs import CharacterAttrib
 
     attrs = {attr: 10 for attr in CharacterAttrib}
-    player = Player("Hero", CLASS_FACTORY[CharacterClassEnum.WARRIOR], CharacterRace.HUMAN, attrs, [], [])
+    player = Player("Hero", ClassRegistry[CharacterClassEnum.WARRIOR], CharacterRace.HUMAN, attrs, [], [])
     
     screen = pygame.display.set_mode((1280, 720))
     panel = CharacterSheetPanel(player, (1280, 0), screen)

@@ -1,5 +1,5 @@
 import pygame
-from src.engine.ui.UIElement import UIElement
+from src.engine.ui.ui_element import UIElement
 
 class Slider(UIElement):
 

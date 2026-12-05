@@ -95,7 +95,7 @@ def test_text_area_caching_and_scrollbar():
     # Set a dummy screen so assets/font can be loaded and font module works
     pygame.display.set_mode((1, 1), pygame.HIDDEN)
     
-    from src.engine.ui.TextArea import TextAreaShow
+    from src.engine.ui.text_area import TextAreaShow
     
     text_area = TextAreaShow(
         position=(0, 0),
@@ -148,7 +148,7 @@ def test_text_area_caching_and_scrollbar():
 def test_text_input_cursor():
     print("Testing TextInput blinking cursor...")
     import pygame
-    from src.engine.ui.TextInput import TextInput
+    from src.engine.ui.text_input import TextInput
     
     text_input = TextInput(
         position=(0, 0),

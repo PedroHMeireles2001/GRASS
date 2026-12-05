@@ -11,6 +11,10 @@ if TYPE_CHECKING:
     from langchain_core.language_models import BaseChatModel
 
 
+class ProviderConfigurationError(ValueError):
+    pass
+
+
 class ProviderName(StrEnum):
     GEMINI = "gemini"
     OPENAI = "openai"
@@ -32,7 +36,7 @@ class OpenAiProvider(LLMProvider):
             or os.getenv("OPENAI_API_KEY")
         )
         if not api_key or api_key == "SUA_CHAVE_OPENAI_AQUI":
-            raise ValueError(
+            raise ProviderConfigurationError(
                 "Configure an OpenAI API key to use the narrator."
             )
 
@@ -76,7 +80,7 @@ class GeminiProvider(LLMProvider):
 
         key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
         if not key:
-            raise ValueError("Configure GEMINI_API_KEY para usar o Gemini.")
+            raise ProviderConfigurationError("Configure GEMINI_API_KEY para usar o Gemini.")
         return ChatOpenAI(
             api_key=key,
             model=options.get("model_name") or "gemini-2.5-flash",

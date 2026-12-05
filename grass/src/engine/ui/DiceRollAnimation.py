@@ -1,7 +1,7 @@
 import pygame
 import os
-from src.engine.ui.UIElement import UIElement
-from src.engine.ui.SimpleText import SimpleText
+from src.engine.ui.ui_element import UIElement
+from src.engine.ui.simple_text import SimpleText
 
 
 class DiceRollAnimation(UIElement):

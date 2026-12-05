@@ -175,11 +175,3 @@ class Bomb(Usable):
     def _on_use(self, player: Player, targets: list[Entity]) -> None:
         for target in targets:
             target.apply_damage(player, self.potency, DamageType.FIRE, None)
-
-
-ITEMS = {
-    1:HealingPotion(1,20,25),
-    2:HealingPotion(2,50,50),
-    3:Bomb(3,5,25),
-    4:Bomb(4,10,50)
-}

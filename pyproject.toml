@@ -28,6 +28,39 @@ packages = [{include = "grass"}]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
 build-backend = "poetry.core.masonry.api"
 
+[dependency-groups]
+dev = [
+    "pytest (>=9,<10)",
+    "ruff (>=0.17.6,<0.18.0)"
+]
+
 [tool.pytest.ini_options]
-pythonpath = ['grass']
-testpaths = ['grass/tests']
+testpaths = ["grass/tests"]
+pythonpath = ["grass", "."]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 79
+src = ["grass", "."]
+
+[tool.ruff.lint]
+extend-select = [
+    "E", "W",               # PEP 8
+    "TC",                   # Imports usados apenas em anotações
+    "I",                    # Ordem dos imports
+    "N",                    # Convenções de nomes
+    "ANN001", "ANN002", "ANN003", "ANN2",  # Tipos de parâmetros e retornos
+    "PLR2004",              # Números mágicos em comparações
+    "TID251", "TID252",     # Imports absolutos pelo namespace src
+]
+
+[tool.ruff.lint.flake8-type-checking]
+strict = true
+exempt-modules = []
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"grass.src".msg = "Use o namespace src para importar módulos do GRASS."

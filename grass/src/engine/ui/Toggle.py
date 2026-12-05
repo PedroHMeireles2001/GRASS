@@ -1,6 +1,6 @@
 import pygame
-from src.engine.ui.UIElement import UIElement
-from src.engine.ui.SimpleText import SimpleText
+from src.engine.ui.ui_element import UIElement
+from src.engine.ui.simple_text import SimpleText
 
 class Toggle(UIElement):
     def __init__(self, x, y, width=60, height=30, is_on=False, on_change=None, text_on=None, text_off=None):

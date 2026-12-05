@@ -1,0 +1,44 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "GRASS: Versão atual",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/grass/src/main.py",
+            "envFile": "${workspaceFolder}/.vscode/.env",
+            "cwd": "${workspaceFolder}/grass/src",
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/grass:${workspaceFolder}"
+            },
+            "windows": {
+                "env": {
+                    "PYTHONPATH": "${workspaceFolder}/grass;${workspaceFolder}"
+                }
+            }
+        },
+        {
+            "name": "GRASS: Play do editor",
+            "type": "debugpy",
+            "request": "launch",
+            "purpose": ["debug-in-terminal"],
+            "program": "${workspaceFolder}/grass/src/main.py",
+            "envFile": "${workspaceFolder}/.vscode/.env",
+            "cwd": "${workspaceFolder}/grass/src",
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/grass"
+            }
+        },
+        {
+            "name": "GRASS: Jogar (revisão anterior)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/.vscode/play_grass.py",
+            "envFile": "${workspaceFolder}/.vscode/.env",
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        }
+    ]
+}

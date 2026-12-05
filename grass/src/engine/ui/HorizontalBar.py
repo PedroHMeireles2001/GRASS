@@ -1,6 +1,6 @@
 import pygame
-from src.engine.ui.UIElement import UIElement
-from src.engine.ui.SimpleText import SimpleText
+from src.engine.ui.ui_element import UIElement
+from src.engine.ui.simple_text import SimpleText
 from src.utils import play_retro_woosh
 
 class HorizontalBar(UIElement):

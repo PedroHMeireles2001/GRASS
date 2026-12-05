@@ -10,7 +10,7 @@ from src.model.monster import EnemyEnum
 if TYPE_CHECKING:
     from collections.abc import Callable
 
-    from src.engine.Game import Game
+    from src.engine.game_engine import Game
     from src.model.entity import Entity
 
 
@@ -163,7 +163,7 @@ class Combat:
         # Calcula iniciativa para cada entidade
         rolls = []
         for entity in participants:
-            roll = entity.iniciative()
+            roll = entity.initiative()
             rolls.append((roll, entity))
 
         # Ordena do maior para o menor

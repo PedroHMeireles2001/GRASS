@@ -1,10 +1,10 @@
 import os
 import pygame
 from typing import List
-from src.engine.scene.Scene import Scene
-from src.engine.scene.SceneElement import SceneElement
-from src.engine.ui.Button import Button
-from src.engine.ui.SimpleText import SimpleText
+from src.engine.scene.base_scene import Scene
+from src.engine.scene.scene_element import SceneElement
+from src.engine.ui.action_button import Button
+from src.engine.ui.simple_text import SimpleText
 from src.utils import get_center_x
 
 class SaveSelectionScene(Scene):

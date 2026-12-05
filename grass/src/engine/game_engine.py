@@ -5,11 +5,14 @@ import pygame
 import math
 from tempfile import NamedTemporaryFile
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from src.model.player import Player
 
 from src.storage import data_path
 from src.engine.ai.chat import Chat
-from src.engine.scene.MainMenu import MainMenu
+from src.engine.scene.main_menu import MainMenu
 from src.engine.ui.ASCIIBgPlayer import ASCIIBgPlayer
 from src.utils import apply_global_volume, load_sfx, play_dungeon_synth_theme
 # stop_dungeon_synth_theme is imported in MainMenu.py, not here, so we don't need it in Game.py
@@ -30,7 +33,6 @@ class Game:
         self.clock = pygame.time.Clock()
         self.fps = 60
         self.player = start_player
-        self.save_path = "saves/current_adventure.dat"
 
         # ASCII Background Engine Configuration
         # slowdown options: 1.0 = 9 FPS, 2.0 = 4.5 FPS (2x slow), 3.0 = 3 FPS (3x slow)
@@ -59,6 +61,12 @@ class Game:
         # 3. Chat System Initialization
         self.previous_scene = None
         self.chat = Chat(scenario.system_prompt, scenario.initial_message, self)
+
+    def start_adventure(self, player: "Player") -> None:
+        from src.engine.scene.chat_scene import ChatScene
+        self.player = player
+        self.chat = Chat(self.scenario.system_prompt, self.scenario.initial_message, self)
+        self.change_scene(ChatScene(self.screen, self, self.scenario))
 
     @property
     def physical_dice_enabled(self) -> bool:
@@ -176,7 +184,7 @@ class Game:
                 ):
                     return False
                 chat.history = history
-                from src.engine.scene.ChatScene import ChatScene
+                from src.engine.scene.chat_scene import ChatScene
                 previous = self.player, self.scenario, self.chat
                 self.player, self.scenario, self.chat = player, scenario, chat
                 try:
@@ -265,6 +273,9 @@ class Game:
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
+                    self.running = False
+                    showing_splash = False
+                elif event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                     self.running = False
                     showing_splash = False
                 elif event.type in (pygame.KEYDOWN, pygame.MOUSEBUTTONDOWN):

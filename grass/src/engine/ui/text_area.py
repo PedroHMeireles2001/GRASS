@@ -3,7 +3,7 @@ import re
 from typing import Tuple, Optional, List, Dict, Any
 import pygame
 
-from src.engine.ui.UIElement import UIElement
+from src.engine.ui.ui_element import UIElement
 from src.utils import get_default_font
 
 
@@ -70,6 +70,16 @@ class TextAreaShow(UIElement):
             visible_height = self.height - 2 * self.padding
             max_scroll = max(0, total_height - visible_height)
             self.scroll_y = max_scroll
+
+    def _max_scroll(self) -> int:
+        return max(0, sum(item[2] for item in self._cached_lines) - self.height + 2 * self.padding)
+
+    def append_text(self, text: str, *, scroll_to_end: bool = False) -> None:
+        previous = self.scroll_y
+        follow = scroll_to_end or previous == self._max_scroll()
+        self.text += text
+        if not follow:
+            self.scroll_y = min(previous, self._max_scroll())
 
     def _get_card_lines(self, card_data: Dict[str, Any]) -> List[Tuple[str, str]]:
         """Parses any JSON dictionary into formatted printable label-value pairs."""

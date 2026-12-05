@@ -9,23 +9,25 @@ from src.engine.ui.DiceRollAnimation import DiceRollAnimation
 from src.engine.ui.HorizontalBar import HorizontalBar
 
 from src.constants import START_SKILLS
-from src.engine.scene.ChatScene import ChatScene
-from src.engine.scene.Scene import Scene
-from src.engine.scene.SceneElement import SceneElement
-from src.engine.ui.Button import Button
-from src.engine.ui.ImageTransformStrategy import ColorInverter
-from src.engine.ui.RadioButton import RadioButtonGroup
-from src.engine.ui.SimpleText import SimpleText
-from src.engine.ui.TextInput import TextInput
+from src.engine.scene.chat_scene import ChatScene
+from src.engine.scene.base_scene import Scene
+from src.engine.scene.scene_element import SceneElement
+from src.engine.ui.action_button import Button
+from src.engine.ui.image_transform_strategy import ColorInverter
+from src.engine.ui.radio_button import RadioButtonGroup
+from src.engine.ui.simple_text import SimpleText
+from src.engine.ui.text_input import TextInput
 from src.model.attribs import CharacterAttrib, CharacterExpertise, roll_attribs, random_attribs
-from src.model.classes import CharacterClass, CharacterClassEnum, CLASS_FACTORY
+from src.model.classes import CharacterClass, CharacterClassEnum
+from src.engine.registries import ClassRegistry
 from src.model.player import Player
 from src.model.race import CharacterRace
-from src.model.skills import SkillEnum, SKILL_FACTORY
+from src.model.skills import SkillEnum
+from src.engine.registries import SkillRegistry
 from src.utils import get_center_x, get_default_font, grid_position
 
 if TYPE_CHECKING:
-    from src.engine.Game import Game
+    from src.engine.game_engine import Game
 
 class CharacterCreator(Scene):
     def __init__(self, background, screen, game: "Game"):
@@ -448,19 +450,15 @@ class CharacterCreator(Scene):
             return
         player = Player(
             self.selected_name,
-            CLASS_FACTORY[self.selected_class],
+            ClassRegistry[self.selected_class],
             self.selected_race,
             self.selected_attribs,
-            self.selected_skills,
+            [SkillRegistry[key] for key in self.selected_skills],
             self.selected_expertises
         )
         # FIXED: Extract SkillEnum from Skill objects
         # [skill for skill in self.selected_skills],
-        from src.engine.ai.chat import Chat
-        self.game.chat = Chat(self.game.scenario.system_prompt, self.game.scenario.initial_message, self.game)
-        self.game.player = player
-        self.game.change_scene(ChatScene(self.screen, self.game, self.game.scenario))
-
+        self.game.start_adventure(player)
 
     def _validate(self) -> bool:
         if not self.selected_race:
@@ -543,10 +541,10 @@ class CharacterCreator(Scene):
         self.selected_class = clazz
         self.avaliable_skills = [
             skill for skill in SkillEnum 
-            if self.selected_class in SKILL_FACTORY[skill].classes and SKILL_FACTORY[skill].min_level == 1
+            if self.selected_class in SkillRegistry[skill].classes and SkillRegistry[skill].min_level == 1
         ]
         self.skill_len = START_SKILLS if len(self.avaliable_skills) >= START_SKILLS else len(self.avaliable_skills)
-        self.skills_radio_button.set_options([(skill.name, skill) for skill in [SKILL_FACTORY[se] for se in self.avaliable_skills]])
+        self.skills_radio_button.set_options([(SkillRegistry[key].name, key) for key in self.avaliable_skills])
         self.skills_radio_button.multiselect = self.skill_len
         self.skills_radio_button.set_text(f"Select {str(self.skill_len)} skill(s)")
 
@@ -664,7 +662,7 @@ class CharacterCreator(Scene):
 
     def _back_to_menu(self):
         print("🔙 Returning to Main Menu...")
-        from src.engine.scene.MainMenu import MainMenu
+        from src.engine.scene.main_menu import MainMenu
         self.game.change_scene(MainMenu(None, self.screen, self.game))
 
     # def _play_with_random(self):

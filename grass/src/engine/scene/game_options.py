@@ -1,17 +1,17 @@
 from typing import List, TYPE_CHECKING
 import pygame
-from src.engine.scene.ChatScene import ChatScene
-from src.engine.scene.Scene import Scene
-from src.engine.scene.SceneElement import SceneElement
-from src.engine.ui.Button import Button
-from src.engine.ui.SimpleText import SimpleText
+from src.engine.scene.chat_scene import ChatScene
+from src.engine.scene.base_scene import Scene
+from src.engine.scene.scene_element import SceneElement
+from src.engine.ui.action_button import Button
+from src.engine.ui.simple_text import SimpleText
 from src.engine.ui.Slider import Slider  
 from src.engine.ui.Toggle import Toggle  
 from src.utils import get_center_x
 
 # CIRCULAR IMPORT FIX
 if TYPE_CHECKING:
-    from src.engine.Game import Game
+    from src.engine.game_engine import Game
 
 
 class Options(Scene):
@@ -88,8 +88,8 @@ class Options(Scene):
             ))
 
         from src.engine.ai.llm_provider import ProviderName
-        from src.engine.ui.RadioButton import RadioButtonGroup
-        from src.engine.ui.TextInput import TextInput
+        from src.engine.ui.radio_button import RadioButtonGroup
+        from src.engine.ui.text_input import TextInput
 
         x = screen_w // 2 + 250
         provider = RadioButtonGroup(
@@ -102,12 +102,25 @@ class Options(Scene):
             ("model_name", "Modelo"), ("openai_api_key", "OpenAI API key"),
             ("openrouter_api_key", "OpenRouter API key"), ("ollama_base_url", "Ollama URL"),
         ]):
-            elements.append(TextInput(
+            field = TextInput(
                 (x, 340 + 75 * index), 280, initial_text=game.options.get(key, ""),
                 label_str=label, label_size=15,
-                on_change=lambda value, field=key: self._set_option(field, value),
-            ))
+                on_change=lambda value, field=key: self._set_option(field, value.strip()),
+            )
+            if key == "openai_api_key":
+                self.txt_openai_key = field
+            elif key == "openrouter_api_key":
+                self.txt_openrouter_key = field
+            elements.append(field)
         return elements
+
+    def save_and_exit(self) -> None:
+        self._return_to_main()
+
+    def update(self) -> None:
+        super().update()
+        for field, provider in ((self.txt_openai_key, "openai"), (self.txt_openrouter_key, "openrouter")):
+            field.visible = field.enabled = self.game.options.get("llm_provider") == provider
 
     def _set_provider(self, previous: str, provider: str) -> None:
         self._set_option("llm_provider", provider)
@@ -135,7 +148,7 @@ class Options(Scene):
 
     def _return_to_main(self):
         self.game.save_options()
-        from src.engine.scene.MainMenu import MainMenu
+        from src.engine.scene.main_menu import MainMenu
         self.game.change_scene(MainMenu(None, self.screen, self.game))
 
     def _open_scenario_assistant(self):

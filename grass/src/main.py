@@ -3,7 +3,7 @@ import os
 import pygame
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  
 from src.constants import DEBUG
-from src.engine.Game import Game
+from src.engine.game_engine import Game
 from src.model.scenario import DEFAULT_SCENARIO, DEBUG_SCENARIO
 
 if __name__ == "__main__":

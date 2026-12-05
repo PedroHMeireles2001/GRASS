@@ -206,7 +206,7 @@ marimo/_static/
 marimo/_lsp/
 __marimo__/
 
-# Runtime files
+grass/src/options.json
 saves/
 backups/
 worldgen/

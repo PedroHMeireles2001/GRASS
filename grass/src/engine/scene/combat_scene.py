@@ -4,23 +4,24 @@ import pygame
 
 from src.engine.ui.DiceRollAnimation import DiceRollAnimation
 from src.constants import IMAGE_SIZE
-from src.engine.scene.Scene import Scene
-from src.engine.scene.SceneElement import SceneElement
-from src.engine.ui.Bar import Bar
-from src.engine.ui.Button import Button
-from src.engine.ui.EntityImg import EntityImg
-from src.engine.ui.ImageTransformStrategy import ColorInverter
-from src.engine.ui.RadioButton import RadioButtonGroup
-from src.engine.ui.SimpleText import SimpleText
-from src.engine.ui.TextInput import TextInput
-from src.model.Item import ITEMS, Usable
+from src.engine.scene.base_scene import Scene
+from src.engine.scene.scene_element import SceneElement
+from src.engine.ui.progress_bar import Bar
+from src.engine.ui.action_button import Button
+from src.engine.ui.entity_img import EntityImg
+from src.engine.ui.image_transform_strategy import ColorInverter
+from src.engine.ui.radio_button import RadioButtonGroup
+from src.engine.ui.simple_text import SimpleText
+from src.engine.ui.text_input import TextInput
+from src.model.items import Usable
+from src.engine.registries import ItemRegistry
 from src.model.combat import Combat
 from src.model.entity import Entity
 from src.model.skills import Skill
 from src.utils import get_center_x, get_default_font, grid_position, print_debug
 
 if TYPE_CHECKING:
-    from src.engine.Game import Game
+    from src.engine.game_engine import Game
 
 class CombatScene(Scene):
     def __init__(self, screen, game, combat: Combat):
@@ -67,7 +68,7 @@ class CombatScene(Scene):
         self.rg_item_select = RadioButtonGroup(
             position=(50, screen.get_height() - screen.get_height() // 4),
             label_str="Usable Items",
-            options=[(item.name, item) for item_id in self.game.player.inventory if isinstance(item := ITEMS.get(item_id), Usable)],
+            options=[(item.name, item) for item_id in self.game.player.inventory if isinstance(item := ItemRegistry.get(item_id), Usable)],
             on_change=self._set_selected_item
         )
         self.life_bar = Bar(
@@ -141,13 +142,6 @@ class CombatScene(Scene):
         self._update_log_text()
         self._update_life_bar()
         self._update_target()
-        self.typewriter.update()
-
-    def draw(self, screen):
-        super().draw(screen)
-        self.typewriter.draw(screen, (50, 480))
-        if self.roll_animation_active and self.dice_animation:
-            self.dice_animation.draw(screen)
 
     def render(self, screen: pygame.Surface):
         super().render(screen)

@@ -1,5 +1,5 @@
 import pygame
-from src.engine.ui.SimpleText import SimpleText
+from src.engine.ui.simple_text import SimpleText
 
 class TypewriterManager:
     def __init__(self, text="", font_size=20, color=(255, 255, 255), width=500, speed_ms=25):
