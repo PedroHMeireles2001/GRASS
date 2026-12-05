@@ -1,96 +1,113 @@
-import random
+from __future__ import annotations
+
+from collections.abc import Callable
 import threading
-from typing import Dict, Any
-from uuid import UUID
-
-import numpy as np
-import pygame
-from langchain_classic.agents import create_openai_tools_agent, AgentExecutor
-from langchain_classic.memory import ConversationBufferMemory
-from langchain_community.chat_message_histories import ChatMessageHistory
-from langchain_core.outputs import LLMResult
-
-from grass.src.engine.Registry import LLMProviderRegistry
-from src.constants import DEBUG
-from src.engine.ai.tools import PlayerToolkit
 import queue
-from langchain_core.callbacks import BaseCallbackHandler
-from langchain_core.runnables import RunnableConfig
-from langchain_openai import ChatOpenAI
-from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain_core.messages import HumanMessage, AIMessage
+from typing import TYPE_CHECKING
 
-from src.utils import typewriter_sound
+from langchain_core.messages import AIMessage
 
+from src.engine.ai.llm_provider import ProviderName
+from src.engine.Registry import LLMProviderRegistry
 
-# Callback para capturar os tokens e jogar na Fila
-class TokenQueueHandler(BaseCallbackHandler):
-    def __init__(self, chat):
-        self.chat = chat
+if TYPE_CHECKING:
+    from typing import Any
 
-    def on_llm_new_token(self, token: str, **kwargs) -> None:
-        self.chat.token_queue.put(token)
+    from langchain_classic.agents import AgentExecutor
 
-    def on_tool_start(self, serialized: Dict[str, Any], input_str: str, **kwargs) -> None:
-        if DEBUG:
-            tool_name = serialized.get('name')
-            self.chat.token_queue.put(f"\n*[Sistema: Executando {tool_name}...]*\n")
+    from src.engine.Game import Game
+
 
 class Chat:
-    def __init__(self, system_prompt, initial_message, game):
-        self.game = game
-        self.player_toolkit = PlayerToolkit(game)
+    def __init__(
+        self, system_prompt: str, initial_message: str, game: Game
+    ) -> None:
+        self.history = [{"role": "model", "parts": [{"text": initial_message}]}]
         self.token_queue = queue.Queue()
+        self.game = game
+        self.system_prompt = system_prompt
+        self.initial_message = initial_message
+        self.agent_executor: AgentExecutor | None = None
+        self.worker: threading.Thread | None = None
 
-        prompt = ChatPromptTemplate.from_messages([
-            ("system", system_prompt),
-            MessagesPlaceholder(variable_name="chat_history"),
-            ("human", "{input}"),
-            MessagesPlaceholder(variable_name="agent_scratchpad"),
-        ])
-        llm_provider_factory = LLMProviderRegistry.get(game.options.get("llm_provider", "openai"))
-        llm = llm_provider_factory.provide(game.options)
+    def _build_executor(self) -> AgentExecutor:
+        options = self.game.options
+        provider = LLMProviderRegistry[
+            options.get("llm_provider", ProviderName.OPENAI)
+        ]
+        llm = provider.provide(options)
 
+        from langchain_classic.agents import (
+            AgentExecutor,
+            create_openai_tools_agent,
+        )
+        from langchain_classic.memory import ConversationBufferMemory
+        from langchain_community.chat_message_histories import (
+            ChatMessageHistory,
+        )
+        from langchain_core.messages import HumanMessage, SystemMessage
+        from langchain_core.prompts import (
+            ChatPromptTemplate,
+            MessagesPlaceholder,
+        )
+
+        from src.engine.ai.tools import PlayerToolkit
+
+        prompt = ChatPromptTemplate.from_messages(
+            [
+                SystemMessage(content=self.system_prompt),
+                MessagesPlaceholder(variable_name="chat_history"),
+                ("human", "{input}"),
+                MessagesPlaceholder(variable_name="agent_scratchpad"),
+            ]
+        )
+        player_text = (
+            self.game.player.to_text() if self.game.player else "Default"
+        )
         initial_history = ChatMessageHistory(
             messages=[
-                HumanMessage(f"Player\n{self.game.player.to_text() if self.game.player else 'Default'}"),
-                AIMessage(initial_message)
+                HumanMessage(f"Player\n{player_text}"),
+                *[
+                    (HumanMessage if item["role"] == "user" else AIMessage)(item["parts"][0]["text"])
+                    for item in self.history
+                ],
             ]
         )
 
         memory = ConversationBufferMemory(
             chat_memory=initial_history,
             memory_key="chat_history",
-            return_messages=True
+            return_messages=True,
         )
 
-        agent = create_openai_tools_agent(llm, self.player_toolkit.get_tools(), prompt)
-        self.agent_executor = AgentExecutor(
+        tools = PlayerToolkit(self.game).get_tools()
+        agent = create_openai_tools_agent(llm, tools, prompt)
+        return AgentExecutor(
             agent=agent,
-            tools=self.player_toolkit.get_tools(),
+            tools=tools,
             memory=memory,
-            verbose=True
+            verbose=False,
         )
 
-    def is_generating(self):
-        return not self.token_queue.empty()
+    def is_generating(self) -> bool:
+        return self.worker is not None and self.worker.is_alive()
 
-    def submit(self, text):
+    def send_message(self, text: str, callback: Callable[[str], None]) -> None:
         if self.is_generating():
             return
+        self.worker = threading.Thread(target=self._reply, args=(text, callback), daemon=True)
+        self.worker.start()
 
-        stream_handler = TokenQueueHandler(self)
-
-        def run_agent():
-            try:
-                config = RunnableConfig(callbacks=[stream_handler])
-                self.agent_executor.invoke({"input": text}, config=config)
-
-            except Exception as e:
-                self.token_queue.put(f"[Erro: {e}]")
-
-        threading.Thread(target=run_agent, daemon=True).start()
-
-
-
-
+    def _reply(self, text: str, callback: Callable[[str], None]) -> None:
+        try:
+            if self.agent_executor is None:
+                self.agent_executor = self._build_executor()
+            result = self.agent_executor.invoke({"input": text})
+            reply = AIMessage(content=result["output"]).text or "[O Mestre não retornou texto.]"
+            self.history.extend([
+                {"role": "user", "parts": [{"text": text}]},
+                {"role": "model", "parts": [{"text": reply}]},
+            ])
+        except Exception as error:
+            reply = f"[Erro ao consultar o Mestre: {type(error).__name__}]"
+        callback(reply)
