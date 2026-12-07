@@ -297,7 +297,7 @@ class CharacterCreator(Scene):
         for i in range(6):
             self._on_physical_d6_changed(i)
 
-    def _reroll(self):
+    def _reroll(self) -> None:
         if getattr(self.game, "physical_dice_enabled", False):
             self.show_physical_modal = True
             return
@@ -306,24 +306,27 @@ class CharacterCreator(Scene):
             return
         self.re_rolls -= 1
 
-        # calling of dice GIF animation
-        self._start_dice_animation() 
-        self.dice_animation.temp_result_str = f"Rolled: {self.rolled_atribs}"
-        # ↑ Store result string for later
-
         self.rolled_atribs = roll_attribs()
         while len(set(self.rolled_atribs)) != len(self.rolled_atribs):
             self.rolled_atribs = roll_attribs()
+
+        self._start_dice_animation()
+        self.dice_animation.temp_result_str = f"Rolled: {self.rolled_atribs}"
         
         self.reroll_button.text.change_text(f"Reroll ({self.re_rolls})")
         self.reroll_button.update_image()
 
-        # FIXED: Update radio buttons with proper lambda (dice_idx = i, current_attr = x, roll_value = rolled_atribs[i])
         for i, radio_button_group in enumerate(self.attrib_radio_button):
             value = self.rolled_atribs[i]
-            radio_button_group.set_text(str(value))
-            # FIXED: Proper closure with default args
+            radio_button_group.set_text(f"Dado: {value}")
             radio_button_group.on_change = lambda p, x, idx=i, val=value: self._attrib_changed(idx, val, p, x)
+
+        # Mantém as escolhas de atributos com os valores da nova rolagem.
+        self.dice_assignments = {
+            index: (attribute, self.rolled_atribs[index])
+            for index, (attribute, _) in self.dice_assignments.items()
+        }
+        self._update_attrib_checklist()
 
 
 

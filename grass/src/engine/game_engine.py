@@ -17,10 +17,25 @@ from src.engine.ui.ASCIIBgPlayer import ASCIIBgPlayer
 from src.utils import apply_global_volume, load_sfx, play_dungeon_synth_theme
 # stop_dungeon_synth_theme is imported in MainMenu.py, not here, so we don't need it in Game.py
 
+GAME_SCREEN_SIZE = (1444, 800)
+
+
 class Game:
     def __init__(self, scenario, start_player=None):
-        # 1. High-Resolution Setup (1444x800)
-        self.screen = pygame.display.set_mode((1444, 800))
+        self.options = {
+            "master_volume": 0.5,
+            "is_muted": False,
+            "physical_dice_enabled": False,
+            "fullscreen": False,
+            "llm_provider": "gemini" if os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") else "openai",
+        }
+        self.load_options()
+        fullscreen = self.options["fullscreen"]
+        self.screen = pygame.display.set_mode(
+            GAME_SCREEN_SIZE, pygame.HIDDEN if fullscreen else 0
+        )
+        if fullscreen:
+            self.set_fullscreen(True)
         pygame.display.set_caption("GRASS RPG")
 
         if not pygame.mixer.get_init():
@@ -45,22 +60,25 @@ class Game:
         # Title Stub surface generated using MainMenu's static generator
         self.grass_title_stub = MainMenu.create_grass_title("GRASS RPG", font_size=100)
 
-        # Options Configuration
-        self.options = {
-            "master_volume": 0.5,
-            "is_muted": False,
-            "physical_dice_enabled": False,
-            "llm_provider": "gemini" if os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") else "openai",
-
-        }
-
-        self.load_options()
         load_sfx()
         self.apply_volume()
 
         # 3. Chat System Initialization
         self.previous_scene = None
         self.chat = Chat(scenario.system_prompt, scenario.initial_message, self)
+
+    def set_fullscreen(self, enabled: bool) -> bool:
+        flags = pygame.FULLSCREEN if enabled else 0
+        try:
+            self.screen = pygame.display.set_mode(GAME_SCREEN_SIZE, flags)
+        except pygame.error as error:
+            if not enabled:
+                raise
+            print(f"[Display] Tela cheia indisponível: {error}")
+            self.screen = pygame.display.set_mode(GAME_SCREEN_SIZE)
+        fullscreen = bool(self.screen.get_flags() & pygame.FULLSCREEN)
+        self.options["fullscreen"] = fullscreen
+        return fullscreen
 
     def start_adventure(self, player: "Player") -> None:
         from src.engine.scene.chat_scene import ChatScene

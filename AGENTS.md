@@ -85,6 +85,7 @@ GRASS/
 - Modelos Pydantic definem os formatos enviados às ferramentas LangChain e os resultados de combate. Mantenha os schemas de argumentos das ferramentas em `tools.py` sincronizados com suas implementações e tipos Enum.
 - `Combat`, `Entity`, `Player` e os métodos do toolkit alteram diretamente o estado de Pydantic/domínio. Ao adicionar comportamento threaded ao Chat, comunique-se por `token_queue` e preserve a verificação que impede submissões simultâneas.
 - SEMPRE use type hints.
+- A Cada nova feature: fazer em branch separada, MERGE FEITO POR HUMANOS.
 - Use snake_case para nomear atributos, métodos, variáveis, arquivos e parâmetros, e em nome de classes use PascalCase.
 - Use Enums ao invés de apenas string.
 - Siga a definição PEP8

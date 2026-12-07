@@ -58,15 +58,17 @@ class Options(Scene):
             on_change=self._on_physical_dice_change,
         ))
 
-        # 4. Scenario Assistant 
-        elements.append(Button(
-            image=None,
-            text=SimpleText("Assistente de mudança de Cenário/Mundo/Crônica", 12, (0, 0), (255, 215, 0)),
-            background_color=(50, 50, 50),
-            position=(screen_w // 2 - 150, 340),
-            click_function=self._open_scenario_assistant,
-            tooltip_text="Facilita a alteração do cenário/mundo - ou mude completamente o tipo de RPG"
+        fullscreen_row_y = 325
+        elements.append(SimpleText(
+            "Tela cheia", 20, (screen_w // 2 - 150, fullscreen_row_y)
         ))
+        self.fullscreen_toggle = Toggle(
+            x=screen_w // 2 + 89,
+            y=fullscreen_row_y,
+            is_on=game.options.get("fullscreen", False),
+            on_change=self._on_fullscreen_change,
+        )
+        elements.append(self.fullscreen_toggle)
 
         # 5. Save & Return to Main Menu
         elements.append(Button(
@@ -146,14 +148,14 @@ class Options(Scene):
         self.game.physical_dice_enabled = is_enabled
         self.game.save_options()
 
+    def _on_fullscreen_change(self, enabled: bool) -> None:
+        self.fullscreen_toggle.is_on = self.game.set_fullscreen(enabled)
+        self.game.save_options()
+
     def _return_to_main(self):
         self.game.save_options()
         from src.engine.scene.main_menu import MainMenu
         self.game.change_scene(MainMenu(None, self.screen, self.game))
-
-    def _open_scenario_assistant(self):
-        from src.engine.scene.ScenarioAssistant import ScenarioAssistant
-        self.game.change_scene(ScenarioAssistant(None, self.screen, self.game))
 
     def close(self):
         self.game.save_options()

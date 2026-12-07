@@ -420,9 +420,7 @@ def log_to_session(text: str):
 
 
 # ---------------------------------------------------------------------------
-# Clipboard helpers — shared by TextInput, FixedMultilineInput, and
-# SelectableOutputView so that platform-specific fallback logic lives in
-# exactly one place.
+# Helpers de clipboard compartilhados pelos campos de texto.
 # ---------------------------------------------------------------------------
 
 def copy_to_clipboard(text: str) -> bool:
